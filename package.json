@@ -1,0 +1,36 @@
+{
+  "name": "bitcot-graphql-app",
+  "version": "1.0.0",
+  "description": "AWS Serverless GraphQL Application for Bitcot DevOps Assessment",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "graphql",
+    "aws",
+    "serverless",
+    "devops"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@apollo/server": "^6.0.1",
+    "@aws-sdk/client-lambda": "^3.1199.0",
+    "graphql": "^17.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
+  },
+  "allowScripts": {
+    "@apollo/protobufjs@1.2.8": true,
+    "esbuild@0.28.2": true
+  }
+}

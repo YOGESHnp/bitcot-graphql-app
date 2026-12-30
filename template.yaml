@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+
+Description: Bitcot GraphQL Assessment - Task Lambda
+
+Resources:
+  GetTasksFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: bitcot-get-tasks
+      Runtime: nodejs22.x
+      Handler: handler.handler
+      CodeUri: lambda/get-tasks/
+      MemorySize: 128
+      Timeout: 10
+      Architectures:
+        - x86_64
+
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - handler.ts
+        Target: es2022
+        Format: cjs # Change Format: esm to Format: cjs, rebuild and invoke again.
+        Sourcemap: true
