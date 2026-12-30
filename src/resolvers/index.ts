@@ -1,4 +1,4 @@
-import { getTasks } from "../services/lambdaClient.js";
+import { getTasks, createTask } from "../services/lambdaClient.js";
 
 export const resolvers = {
   Query: {
@@ -6,6 +6,12 @@ export const resolvers = {
 
     getTasks: async () => {
       return await getTasks();
+    },
+  },
+
+  Mutation: {
+    createTask: async (_: unknown, args: { title: string }) => {
+      return await createTask(args.title);
     },
   },
 };

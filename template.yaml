@@ -3,6 +3,17 @@ Transform: AWS::Serverless-2016-10-31
 
 Description: Bitcot GraphQL Assessment - Task Lambda
 
+Globals:
+  Function:
+    Environment:
+      Variables:
+        DB_HOST: ""
+        DB_PORT: "5432"
+        DB_NAME: ""
+        DB_USER: ""
+        DB_PASSWORD: ""
+        DB_SSL: "false"
+
 Resources:
   GetTasksFunction:
     Type: AWS::Serverless::Function
@@ -10,17 +21,38 @@ Resources:
       FunctionName: bitcot-get-tasks
       Runtime: nodejs22.x
       Handler: handler.handler
-      CodeUri: lambda/get-tasks/
-      MemorySize: 128
+      CodeUri: .
+      MemorySize: 256
       Timeout: 10
       Architectures:
         - x86_64
-
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
         EntryPoints:
-          - handler.ts
+          - lambda/get-tasks/handler.ts
         Target: es2022
-        Format: cjs # Change Format: esm to Format: cjs, rebuild and invoke again.
+        Format: cjs
         Sourcemap: true
+        Minify: false
+
+  CreateTaskFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: bitcot-create-task
+      Runtime: nodejs22.x
+      Handler: handler.handler
+      CodeUri: .
+      MemorySize: 256
+      Timeout: 10
+      Architectures:
+        - x86_64
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - lambda/create-task/handler.ts
+        Target: es2022
+        Format: cjs
+        Sourcemap: true
+        Minify: false

@@ -15,6 +15,7 @@ coverage/
 
 # Local SAM installation
 sam-installation/
+env.local.json
 
 # OS files
 .DS_Store

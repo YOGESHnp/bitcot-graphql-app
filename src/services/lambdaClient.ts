@@ -35,3 +35,21 @@ export const getTasks = async (): Promise<Task[]> => {
 
   return JSON.parse(payload) as Task[];
 };
+
+export const createTask = async (title: string): Promise<Task> => {
+  const command = new InvokeCommand({
+    FunctionName: "CreateTaskFunction",
+    InvocationType: "RequestResponse",
+    Payload: Buffer.from(JSON.stringify({ title })),
+  });
+
+  const response = await lambdaClient.send(command);
+
+  if (!response.Payload) {
+    throw new Error("Lambda returned an empty response");
+  }
+
+  const payload = new TextDecoder().decode(response.Payload);
+
+  return JSON.parse(payload) as Task;
+};

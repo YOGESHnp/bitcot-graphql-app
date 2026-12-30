@@ -1,3 +1,5 @@
+import { pool } from "../shared/db.js";
+
 interface Task {
   id: string;
   title: string;
@@ -5,18 +7,11 @@ interface Task {
 }
 
 export const handler = async (): Promise<Task[]> => {
-  const tasks: Task[] = [
-    {
-      id: "1",
-      title: "Deploy AWS infrastructure",
-      status: "COMPLETED",
-    },
-    {
-      id: "2",
-      title: "Configure CI/CD pipeline",
-      status: "PENDING",
-    },
-  ];
+  const result = await pool.query<Task>(
+    `SELECT id, title, status
+     FROM tasks
+     ORDER BY id ASC`,
+  );
 
-  return tasks;
+  return result.rows;
 };

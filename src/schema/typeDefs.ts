@@ -9,4 +9,8 @@ export const typeDefs = `#graphql
     hello: String!
     getTasks: [Task!]!
   }
+
+  type Mutation {
+    createTask(title: String!): Task!
+  }
 `;
