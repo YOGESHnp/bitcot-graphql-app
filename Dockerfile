@@ -1,8 +1,7 @@
-# Stage 1: Build the application & install production dependencies
+# Stage 1: Build the application
 FROM node:24-alpine AS builder
 
 WORKDIR /app
-
 COPY package*.json ./
 RUN npm ci
 
@@ -10,22 +9,22 @@ COPY tsconfig.json ./
 COPY src/ ./src/
 RUN npm run build
 
-# Prune devDependencies so only production node_modules remain
-RUN npm prune --omit=dev
-
-
-# Stage 2: Distroless production runtime (no busybox, no shell, minimal CVEs)
-FROM gcr.io/distroless/nodejs24-debian12:nonroot
+# Stage 2: Production runtime
+FROM node:24-alpine AS production
 
 WORKDIR /app
-
 ENV NODE_ENV=production
 ENV PORT=4000
 
-COPY --from=builder /app/node_modules ./node_modules
+RUN apk upgrade --no-cache
+
+COPY package*.json ./
+RUN npm ci --omit=dev && \
+    npm cache clean --force && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./package.json
 
+USER node
 EXPOSE 4000
-
-CMD ["dist/index.js"]
+CMD ["node", "dist/index.js"]
