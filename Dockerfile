@@ -1,4 +1,3 @@
-
 # Stage 1: Build the application
 FROM node:24-alpine AS builder
 
@@ -24,9 +23,14 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=4000
 
-# Install only production dependencies
+# Patch Alpine OS vulnerabilities
+RUN apk upgrade --no-cache
+
+# Install only production dependencies, then remove npm/npx to eliminate base-image CVEs
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev && \
+    npm cache clean --force && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Copy compiled application from builder
 COPY --from=builder /app/dist ./dist
