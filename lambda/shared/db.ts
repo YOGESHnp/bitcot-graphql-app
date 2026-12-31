@@ -23,7 +23,7 @@ export const pool =
     max: 2,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
-    ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: true } : false,
+    ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
   });
 
 globalForPool.pgPool = pool;
