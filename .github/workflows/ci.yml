@@ -1,4 +1,4 @@
-name: Build, Scan & Push Docker Image to ECR
+name: Full-Stack CI/CD (Frontend + Backend)
 
 on:
   push:
@@ -11,10 +11,41 @@ permissions:
   contents: read
 
 jobs:
-  build-scan-push:
-    name: Test, Build, Grype Scan & Push to ECR
+  frontend-deploy:
+    name: Lint, Build & Deploy React Frontend to S3
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Lint & Build React Frontend
+        working-directory: frontend
+        env:
+          VITE_GRAPHQL_URL: ${{ vars.VITE_GRAPHQL_URL }}
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/bitcot-graphql-github-app-role
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Sync React Build to S3 Static Website
+        run: aws s3 sync frontend/dist s3://${{ vars.FRONTEND_S3_BUCKET }} --delete
+
+  backend-deploy:
+    name: Test, Scan, Push ECR & Deploy ECS + Lambdas
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -25,16 +56,15 @@ jobs:
           node-version: "22"
           cache: "npm"
 
-      - name: Install dependencies & run build/tests
+      - name: Build, Test & Bundle Lambdas
         run: |
           npm ci
           npm run build --if-present
           npm test --if-present
-
-      # - name: Debug GitHub OIDC Token Claims
-      #   run: |
-      #     TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
-      #     echo "$TOKEN" | cut -d '.' -f2 | base64 -d 2>/dev/null || echo "$TOKEN" | cut -d '.' -f2 | tr '_-' '/+' | base64 -d
+          npx esbuild lambda/get-tasks/handler.ts --bundle --platform=node --target=node22 --outfile=dist/lambdas/get-tasks/handler.js
+          npx esbuild lambda/create-task/handler.ts --bundle --platform=node --target=node22 --outfile=dist/lambdas/create-task/handler.js
+          (cd dist/lambdas/get-tasks && zip -q ../get-tasks.zip handler.js)
+          (cd dist/lambdas/create-task && zip -q ../create-task.zip handler.js)
 
       - name: Configure AWS credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
@@ -64,7 +94,7 @@ jobs:
           only-fixed: true
           output-format: table
 
-      - name: Push Docker image to Amazon ECR
+      - name: Push ECR & Deploy ECS + Lambdas
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
@@ -72,3 +102,6 @@ jobs:
         run: |
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          aws lambda update-function-code --function-name bitcot-get-tasks --zip-file fileb://dist/lambdas/get-tasks.zip
+          aws lambda update-function-code --function-name bitcot-create-task --zip-file fileb://dist/lambdas/create-task.zip
+          aws ecs update-service --cluster bitcot-graphql-cluster --service bitcot-graphql-service --force-new-deployment

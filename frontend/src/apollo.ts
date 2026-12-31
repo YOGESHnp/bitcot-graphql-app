@@ -2,7 +2,8 @@ import { ApolloClient, InMemoryCache } from "@apollo/client";
 import { HttpLink } from "@apollo/client/link/http";
 
 const httpLink = new HttpLink({
-  uri: "http://localhost:4000/",
+  // uri: "http://localhost:4000/",
+  uri: import.meta.env.VITE_GRAPHQL_URL || "http://localhost:4000/",
 });
 
 export const client = new ApolloClient({
